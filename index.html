@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XO Comoros</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#071d25;color:white;text-align:center}
+.screen{position:relative;width:100%;min-height:100vh;min-height:100dvh;overflow:hidden}
+.hidden{display:none!important}
+.lobby-image,.game-background{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;object-fit:cover;object-position:center;z-index:0}
+.menu{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:25px 12px;background:#0005}
+h1{font-size:35px;text-shadow:2px 2px 5px black}
+button{cursor:pointer}
+.menu button,.action{border:0;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:bold;background:#f5c542;color:#14242b}
+.sound-button{position:fixed;top:12px;left:12px;z-index:10;padding:12px 15px;border:0;border-radius:12px;background:#f5c542;color:#14242b;font-weight:bold;font-size:15px}
+#game{width:100%;min-height:100vh;min-height:100dvh}
+.game-content{position:relative;z-index:1;min-height:100vh;min-height:100dvh;padding:25px 12px;background:#0006}
+#status{font-size:22px;font-weight:bold;text-shadow:1px 1px 4px black}
+.board{display:grid;grid-template-columns:repeat(3, min(25vw,95px));gap:8px;justify-content:center;margin:25px auto}
+.board button{width:min(25vw,95px);height:min(25vw,95px);border:3px solid white;border-radius:12px;background:#ffffffdd;color:#073b43;font-size:clamp(42px,14vw,55px);font-weight:bold}
+.action{margin:7px}
+.developer{margin-top:25px;font-size:14px;color:#ffe18a;text-shadow:1px 1px 4px black}
+@media(max-width:360px){.board{grid-template-columns:repeat(3,82px)}.board button{width:82px;height:82px;font-size:48px}}
+</style>
+</head>
+<body>
+<button class="sound-button" id="soundButton" onclick="toggleSound()">🔊 الصوت</button>
+<div id="lobby" class="screen">
+<img class="lobby-image" src="https://i.ibb.co/r25FXC6d/file-0000000009b881f4951c3290c1087cd6.png" alt="جزر القمر">
+<div class="menu">
+<h1>XO 🇰🇲</h1>
+<button onclick="startGame('friend')">👥 العب مع صديق</button>
+<button onclick="startGame('computer')">🤖 العب ضد الكمبيوتر</button>
+<div class="developer">المطور يوسف البوعلي</div>
+</div>
+</div>
+<div id="game" class="screen hidden">
+<img class="game-background" src="https://i.ibb.co/qFyW54wy/db2c80d0-9e63-45a7-a686-6c1d159a0dce.webp" alt="علم جزر القمر">
+<div class="game-content">
+<h1>لعبة XO 🇰🇲</h1>
+<p id="status">دور اللاعب X</p>
+<div class="board">
+<button onclick="play(0)"></button><button onclick="play(1)"></button><button onclick="play(2)"></button>
+<button onclick="play(3)"></button><button onclick="play(4)"></button><button onclick="play(5)"></button>
+<button onclick="play(6)"></button><button onclick="play(7)"></button><button onclick="play(8)"></button>
+</div>
+<button class="action" onclick="resetGame()">🔄 إعادة اللعب</button>
+<button class="action" onclick="goHome()">🏠 الرئيسية</button>
+<div class="developer">المطور يوسف البوعلي</div>
+</div>
+</div>
+<script>
+let board=Array(9).fill(""),current="X",gameOver=false,mode="friend";
+let audioContext=null,soundEnabled=true;
+const cells=document.querySelectorAll(".board button"),statusText=document.getElementById("status");
+function initAudio(){if(!audioContext){const AudioClass=window.AudioContext||window.webkitAudioContext;if(AudioClass)audioContext=new AudioClass()}if(audioContext&&audioContext.state==="suspended")audioContext.resume()}
+function playTone(freq,duration,type="sine",delay=0){if(!soundEnabled)return;initAudio();if(!audioContext)return;const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=audioContext.currentTime+delay;oscillator.type=type;oscillator.frequency.setValueAtTime(freq,start);gain.gain.setValueAtTime(.12,start);gain.gain.exponentialRampToValueAtTime(.001,start+duration);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(start);oscillator.stop(start+duration)}
+function clickSound(){playTone(650,.1)}
+function winSound(){playTone(523,.2,"sine",0);playTone(659,.2,"sine",.2);playTone(784,.35,"sine",.4)}
+function drawSound(){playTone(350,.25,"triangle",0);playTone(280,.3,"triangle",.25)}
+function toggleSound(){soundEnabled=!soundEnabled;document.getElementById("soundButton").textContent=soundEnabled?"🔊 الصوت":"🔇 الصوت";if(soundEnabled){initAudio();clickSound()}}
+function startGame(selectedMode){initAudio();mode=selectedMode;document.getElementById("lobby").classList.add("hidden");document.getElementById("game").classList.remove("hidden");resetGame()}
+function play(index){if(board[index]!==""||gameOver)return;if(mode==="computer"&&current==="O")return;initAudio();makeMove(index,current);if(!gameOver&&mode==="computer"&&current==="O")setTimeout(computerPlay,400)}
+function makeMove(index,player){board[index]=player;cells[index].textContent=player;clickSound();if(checkWinner(player)){statusText.textContent="اللاعب "+player+" فاز! 🎉";gameOver=true;winSound();return}if(board.every(cell=>cell!=="")){statusText.textContent="تعادل! 🤝";gameOver=true;drawSound();return}current=player==="X"?"O":"X";statusText.textContent="دور اللاعب "+current}
+function checkWinner(player){const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return wins.some(line=>line.every(i=>board[i]===player))}
+function computerPlay(){if(gameOver||mode!=="computer"||current!=="O")return;const empty=board.map((v,i)=>v===""?i:-1).filter(i=>i!==-1);if(empty.length)makeMove(empty[Math.floor(Math.random()*empty.length)],"O")}
+function resetGame(){board=Array(9).fill("");current="X";gameOver=false;cells.forEach(c=>c.textContent="");statusText.textContent="دور اللاعب X"}
+function goHome(){document.getElementById("game").classList.add("hidden");document.getElementById("lobby").classList.remove("hidden");resetGame()}
+</script>
+</body>
+</html>
